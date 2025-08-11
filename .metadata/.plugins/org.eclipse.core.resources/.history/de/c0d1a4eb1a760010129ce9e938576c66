@@ -1,0 +1,33 @@
+package minigame_mario;
+
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.Timer;
+
+public class GamePanel {
+	Timer timer; // Set time cho game -> lặp lại theo chu kỳ
+    int playerX = 100, playerY = 300;
+    int playerWidth = 40, playerHeight = 40;
+    int velX = 0, velY = 0; // Tạo độ ngang, dọc sẽ được cộng vào khi nhấn nút
+    boolean onGround = false; // Như tên :)
+
+    // Gravity và nền đất
+    final int GRAVITY = 1; //Trọng lực
+    final int FLOOR_Y = 415;
+
+    // Chướng ngại vật
+    List<List<Rectangle>> maps = new ArrayList<>();
+    int currentMapIndex = 0;
+    List<Rectangle> obstacles;
+    boolean onObs = false;
+    
+    // Bẫy, sát thương, thanh máu
+    int health = 3;
+    List<List<Rectangle>> traps = new ArrayList<>();
+    List<Rectangle> trap;
+    
+    Rectangle btnContinue = new Rectangle(250, 200, 300, 80);
+    Rectangle btnHome = new Rectangle(250, 300, 300, 80);
+}

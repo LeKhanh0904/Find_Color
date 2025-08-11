@@ -1,0 +1,148 @@
+package minigame_mario;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.JPanel;
+import javax.swing.Timer;
+
+import minigame_mario.SimplePlatformer.GameState;
+
+public class GamePanel extends JPanel implements ActionListener{
+	enum GameState{
+		PLAYING,
+		PAUSE
+	}
+	
+	Timer timer; // Set time cho game -> lặp lại theo chu kỳ
+    int playerX = 100, playerY = 300;
+    int playerWidth = 40, playerHeight = 40;
+    int velX = 0, velY = 0; // Tạo độ ngang, dọc sẽ được cộng vào khi nhấn nút
+    boolean onGround = false; // Như tên :)
+
+    // Gravity và nền đất
+    final int GRAVITY = 1; //Trọng lực
+    final int FLOOR_Y = 415;
+
+    // Chướng ngại vật
+    List<List<Rectangle>> maps = new ArrayList<>();
+    int currentMapIndex = 0;
+    List<Rectangle> obstacles;
+    boolean onObs = false;
+    
+    // Bẫy, sát thương, thanh máu
+    int health = 3;
+    List<List<Rectangle>> traps = new ArrayList<>();
+    List<Rectangle> trap;
+    
+    GameState gameState = GameState.PLAYING;
+    Rectangle btnContinue = new Rectangle(250, 200, 300, 80);
+    Rectangle btnHome = new Rectangle(250, 300, 300, 80);
+    
+    public GamePanel() {
+    	setBackground(Color.CYAN);
+    	timer = new Timer(15, this);
+        timer.start();
+        
+        setFocusable(true);
+        requestFocusInWindow();
+        
+        addKeyListener(new KeyAdapter() {
+        	@Override
+        	public void keyPressed(KeyEvent e) {
+        		int code = e.getKeyCode();
+
+                if (code == KeyEvent.VK_LEFT) velX = -5; // Đi trái
+                if (code == KeyEvent.VK_RIGHT) velX = 5; // Đi phải
+                if (code == KeyEvent.VK_UP && onGround) {
+                    velY = -20; // Nhảy
+                }
+                if (code == KeyEvent.VK_SPACE) {
+                	if (gameState == GameState.PLAYING) {
+                		gameState = GameState.PAUSE;
+                	} else if (gameState == GameState.PAUSE) {
+                		gameState = GameState.PLAYING;
+                	}
+                }
+        	}
+        });
+        
+        addMouseListener(new MouseAdapter() {
+        	@Override
+        	public void mousePressed(MouseEvent e) {
+        		if (gameState == GameState.PAUSE) {
+        			if (btnContinue.contains(e.getPoint())) {
+        				gameState = GameState.PLAYING;
+        				SimplePlatformer.cardLayout.show(SimplePlatformer.mainPanel, "Game");
+        			}
+        		}
+        	}
+        });
+    }
+    
+    public void loadMaps() {
+    	List<Rectangle> map1 = new ArrayList<Rectangle>();
+    	map1.add(new Rectangle(300, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(500, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(700, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(500, FLOOR_Y - 80, 50, 40));
+    	map1.add(new Rectangle(550, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(450, FLOOR_Y - 40, 50, 40));
+    	
+    	List<Rectangle> map2 = new ArrayList<Rectangle>();
+    	map2.add(new Rectangle(500, FLOOR_Y - 40, 50, 40));
+    	map2.add(new Rectangle(500, FLOOR_Y - 80, 50, 40));
+    	map2.add(new Rectangle(550, FLOOR_Y - 40, 50, 40));
+    	map2.add(new Rectangle(450, FLOOR_Y - 40, 50, 40));
+    	map2.add(new Rectangle(500, FLOOR_Y - 120, 50, 40));
+    	
+    	
+    	
+    	maps.add(map1);
+    	maps.add(map2);
+    	
+    	// Cập nhật bẫy
+    	traps.clear();
+    	
+    	List<Rectangle> trap1 = new ArrayList<Rectangle>();
+    	trap1.add(new Rectangle(200, FLOOR_Y - 20, 40, 20));
+    	
+    	List<Rectangle> trap2 = new ArrayList<Rectangle>();
+    	trap2.add(new Rectangle(350, FLOOR_Y - 20, 40, 20));
+    	trap2.add(new Rectangle(400, FLOOR_Y - 20, 40, 20));
+    	
+    	traps.add(trap1);
+    	traps.add(trap2);
+
+    	
+    }
+    
+    private void drawPause(Graphics g) {
+    	g.setColor(new Color(0, 0, 0, 150));
+    	g.fillRect(0, 0, getWidth(), getHeight());
+    	
+    	g.setColor(Color.WHITE);
+    	g.fillRoundRect(200, 150, 400, 300, 30, 30);
+    	
+    	g.setColor(Color.BLACK);
+    	g.fillRoundRect(200, 150, 400, 300, 30, 30);
+    	
+    	g.setColor(Color.LIGHT_GRAY);
+    	g.fillRect(btnContinue.x, btnContinue.y, btnContinue.width, btnContinue.height);
+    	g.setColor(Color.BLACK);
+    	g.drawString("Continue", 360, 250);
+    	
+    	g.setColor(Color.LIGHT_GRAY);
+    	g.fillRect(btnHome.x, btnHome.y, btnHome.width, btnHome.height);
+    	g.setColor(Color.BLACK);
+    	g.drawString("Home", 360, 350);
+    }
+}

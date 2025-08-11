@@ -1,0 +1,23 @@
+package minigame_mario;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics;
+
+import javax.swing.JPanel;
+
+public class SettingPanel extends JPanel{
+	
+	public SettingPanel() {
+		setBackground(Color.DARK_GRAY);
+		
+	}
+	
+	@Override
+	protected void paintComponent(Graphics g) {
+		super.paintComponent(g);
+		
+		g.setFont(new Font("Arial", Font.BOLD, 36));
+		g.drawString("Nothing in here :3", ALLBITS, ABORT);
+	}
+}

@@ -1,0 +1,420 @@
+package minigame_mario;
+
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.Timer;
+
+public class SimplePlatformer extends JPanel implements ActionListener, KeyListener, MouseListener{
+	public static JFrame frame;
+	public static JPanel mainPanel;
+	public static CardLayout cardLayout;
+	enum GameState{
+		MENU,
+		PLAYING,
+		SETTINGs,
+		PAUSE
+	}
+	
+    Timer timer; // Set time cho game -> lặp lại theo chu kỳ
+    int playerX = 100, playerY = 300;
+    int playerWidth = 40, playerHeight = 40;
+    int velX = 0, velY = 0; // Tạo độ ngang, dọc sẽ được cộng vào khi nhấn nút
+    boolean onGround = false; // Như tên :)
+
+    // Gravity và nền đất
+    final int GRAVITY = 1; //Trọng lực
+    final int FLOOR_Y = 415;
+
+    // Chướng ngại vật
+    List<List<Rectangle>> maps = new ArrayList<>();
+    int currentMapIndex = 0;
+    List<Rectangle> obstacles;
+    boolean onObs = false;
+    
+    // Bẫy, sát thương, thanh máu
+    int health = 3;
+    List<List<Rectangle>> traps = new ArrayList<>();
+    List<Rectangle> trap;
+    
+    // Điểm, các btn menu
+    int score = 0;
+    int hightScore = 0;
+    GameState gameState = GameState.MENU;
+    
+    
+    Rectangle btnContinue = new Rectangle(250, 200, 300, 80);
+    Rectangle btnHome = new Rectangle(250, 300, 300, 80);
+    
+    public SimplePlatformer() {
+    	loadMaps();
+    	obstacles = maps.get(currentMapIndex);
+    	
+    	trap = traps.get(currentMapIndex);
+    	
+        timer = new Timer(15, this);
+        timer.start();
+        setFocusable(true); // Nhận tín hiệu từ bàn phím
+        addKeyListener(this); // Khi nhận tín hiệu bấm phím thì kêu lệnh trong class này
+        addMouseListener(this);
+    }
+    
+    public void loadMaps() {
+    	List<Rectangle> map1 = new ArrayList<Rectangle>();
+    	map1.add(new Rectangle(300, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(500, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(700, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(500, FLOOR_Y - 80, 50, 40));
+    	map1.add(new Rectangle(550, FLOOR_Y - 40, 50, 40));
+    	map1.add(new Rectangle(450, FLOOR_Y - 40, 50, 40));
+    	
+    	List<Rectangle> map2 = new ArrayList<Rectangle>();
+    	map2.add(new Rectangle(500, FLOOR_Y - 40, 50, 40));
+    	map2.add(new Rectangle(500, FLOOR_Y - 80, 50, 40));
+    	map2.add(new Rectangle(550, FLOOR_Y - 40, 50, 40));
+    	map2.add(new Rectangle(450, FLOOR_Y - 40, 50, 40));
+    	map2.add(new Rectangle(500, FLOOR_Y - 120, 50, 40));
+    	
+    	
+    	
+    	maps.add(map1);
+    	maps.add(map2);
+    	
+    	// Cập nhật bẫy
+    	traps.clear();
+    	
+    	List<Rectangle> trap1 = new ArrayList<Rectangle>();
+    	trap1.add(new Rectangle(200, FLOOR_Y - 20, 40, 20));
+    	
+    	List<Rectangle> trap2 = new ArrayList<Rectangle>();
+    	trap2.add(new Rectangle(350, FLOOR_Y - 20, 40, 20));
+    	trap2.add(new Rectangle(400, FLOOR_Y - 20, 40, 20));
+    	
+    	traps.add(trap1);
+    	traps.add(trap2);
+
+    	
+    }
+
+    public void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        if (gameState == GameState.MENU) {
+        	drawMenu(g);
+        } else if (gameState == GameState.PLAYING) {
+        	drawGame(g);
+        } else if (gameState == GameState.SETTINGs) {
+        	drawSetting(g);
+        } else if (gameState == GameState.PAUSE) {
+        	drawPause(g);
+        }
+        
+    }
+    
+    private void drawMenu(Graphics g) {
+    	g.setFont(new Font("Arial", Font.BOLD, 36));
+    	g.drawString("MENU", 280, 150);
+    	
+    	g.setFont(new Font("Arial", Font.PLAIN, 24));
+    	g.drawRect(btnStart.x, btnStart.y, btnStart.width, btnStart.height);
+    	g.drawString("Start!!!", btnStart.x + 50, btnStart.y + 35);
+    	
+    	g.drawRect(btnHighScore.x, btnHighScore.y, btnHighScore.width, btnHighScore.height);
+    	g.drawString("Highscore: " + hightScore, btnHighScore.x + 10, btnHighScore.y + 35);
+    	
+    	g.drawRect(btnSettings.x, btnSettings.y, btnSettings.width, btnSettings.height);
+    	g.drawString("Setting", btnSettings.x + 50, btnSettings.y + 35);
+    }
+    
+    private void drawSetting(Graphics g) {
+    	g.setFont(new Font("Arial", Font.BOLD, 36));
+    	g.drawString("Nah Nah Nah ?!", 220, 300);
+    }
+    
+    private void drawPause(Graphics g) {
+    	g.setColor(new Color(0, 0, 0, 150));
+    	g.fillRect(0, 0, getWidth(), getHeight());
+    	
+    	g.setColor(Color.WHITE);
+    	g.fillRoundRect(200, 150, 400, 300, 30, 30);
+    	
+    	g.setColor(Color.BLACK);
+    	g.fillRoundRect(200, 150, 400, 300, 30, 30);
+    	
+    	g.setColor(Color.LIGHT_GRAY);
+    	g.fillRect(btnContinue.x, btnContinue.y, btnContinue.width, btnContinue.height);
+    	g.setColor(Color.BLACK);
+    	g.drawString("Continue", 360, 250);
+    	
+    	g.setColor(Color.LIGHT_GRAY);
+    	g.fillRect(btnHome.x, btnHome.y, btnHome.width, btnHome.height);
+    	g.setColor(Color.BLACK);
+    	g.drawString("Home", 360, 350);
+    }
+    
+    private void drawGame(Graphics g) {
+    	setBackground(Color.CYAN);
+
+        // Vẽ nền đất
+        g.setColor(Color.GREEN);
+        g.fillRect(0, FLOOR_Y, getWidth(), getHeight() - FLOOR_Y);
+
+        // Vẽ nhân vật
+        g.setColor(Color.RED);
+        g.fillRect(playerX, playerY, playerWidth, playerHeight);
+        
+        // Vẽ chướng ngại vật
+        g.setColor(Color.DARK_GRAY);
+        for(Rectangle obs : obstacles) {
+        	g.fillRect(obs.x, obs.y, obs.width, obs.height);
+        }
+        
+        // Vẽ tên map
+        g.setColor(Color.BLACK);
+        g.drawString("Map " + (currentMapIndex + 1), getWidth() - 50, 20);
+        
+        //Vẽ thanh máu
+        g.setColor(Color.RED);
+        for(int i = 0; i < health; i++) {
+        	g.fillRect(i*35+10, 10, 30, 30);
+        }
+        
+        //Vẽ bẫy
+        g.setColor(Color.MAGENTA);
+        for(Rectangle t : trap) {
+        	int spikeWidth = t.width / 3; // Số gai = 3
+        	int spikeHeight = t.height;
+        	
+        	for (int i = 0; i < 3; i++) {
+        		int spikeX = t.x + i * spikeWidth;
+        		
+        		int[] xPoints = {spikeX, spikeX + spikeWidth/2, spikeX + spikeWidth};
+        		int[] yPoints = {t.y + spikeHeight, t.y, t.y + spikeHeight}; // t.y ở giữa - Độ nhọn
+        		
+        		g.fillPolygon(xPoints, yPoints, 3);
+        	}
+        }
+        
+        // Vẽ điểm
+        g.setColor(Color.DARK_GRAY);
+        g.setFont(new Font("Arial", Font.BOLD, 20));
+        g.drawString("Score: " +score, 10, 60);
+    }
+    
+    private void updateGame() {
+    	// Trọng lực
+        velY += GRAVITY; // khi nhấn nút nhảy, velY giảm xuống = -20, lúc này liên tục tăng velY +1 làm như đang rớt xuống
+        
+        // Kiểm tra va chạm và di chuyển
+        Rectangle playerRectX = new Rectangle(playerX + velX, playerY, playerWidth, playerHeight);
+        Rectangle playerRectY = new Rectangle(playerX, playerY + velY, playerWidth, playerHeight);
+        
+        for(Rectangle obs : obstacles) {
+        	if(playerRectX.intersects(obs)) {
+        		if(velX > 0) {
+        			playerX = obs.x - playerWidth;
+        		} else if(velX < 0) {
+        			playerX = obs.x + obs.width;
+        		}
+        		velX = 0;
+        	}
+        }
+        
+        playerX += velX; //Di chuyển ngang
+        
+        for(Rectangle obs : obstacles) {
+        	if(playerRectY.intersects(obs)) {
+        		if(velY > 0) {
+        			playerY = obs.y - playerHeight;
+        			onGround = true;
+        		} else if(velY < 0) {
+        			playerY = obs.y + obs.height;
+        		}
+        		velY = 0;
+        	}
+        }
+        
+        playerY += velY; // Di chuyển dọc
+
+        Rectangle feet = new Rectangle(playerX, playerY + 1, playerWidth, playerHeight);
+        //Kiểm tra chạm bẫy
+        for (Rectangle t : trap) {
+        	if(feet.intersects(t)) {
+        		health--;
+        		if (score > 0) {
+        			score -= 50;
+        		}
+        		if(health <= 0) {
+        			health = 3;
+        			returnMapPrimary();
+        		}
+        		
+        		// Quay về đầu map
+        		playerX = 1;
+        		playerY = FLOOR_Y - playerHeight;
+        		velX = velY = 0;
+        		break;
+        	}
+        }
+        
+        // Kiểm tra chạm đất
+        for(Rectangle obs : obstacles) {
+        	if(feet.intersects(obs)) {
+        		onObs = true;
+        		break;
+        	}
+        }
+        
+        if (playerY + playerHeight >= FLOOR_Y) {
+            playerY = FLOOR_Y - playerHeight;
+            velY = 0;
+            onGround = true;
+        } else if(onObs){
+            onGround = true;
+            onObs = false;
+        } else {
+        	onGround = false;
+        }
+        
+        if (playerX + playerWidth >= getWidth()) {
+        	nextMapFromRight();
+        	score += 100;
+        } else if (playerX <= 0) {
+        	returnMapFromLeft();
+        }
+    }
+    
+
+    public void actionPerformed(ActionEvent e) {
+        if (gameState == GameState.PLAYING) {
+        	updateGame();
+        }
+        repaint(); // Khá quan trọng, tác dụng vẽ lại liên tục khi kết hợp với timer
+    }
+    
+    private void nextMapFromRight() {
+    	currentMapIndex = (currentMapIndex + 1) % maps.size();
+    	obstacles = maps.get(currentMapIndex);
+    	trap = traps.get(currentMapIndex);
+    	playerX = 1;
+//    	playerY = FLOOR_Y - playerHeight;
+//    	velX = velY = 0;
+    }
+    
+    private void returnMapFromLeft() {
+    	currentMapIndex = (currentMapIndex - 1 + maps.size()) % maps.size();
+    	obstacles = maps.get(currentMapIndex);
+    	trap = traps.get(currentMapIndex);
+    	playerX = getWidth() - playerWidth - 1;
+//    	playerY = FLOOR_Y - playerHeight;
+//    	velX = velY = 0;
+    }
+    
+    private void returnMapPrimary() {
+    	currentMapIndex = 0;
+    	obstacles = maps.get(currentMapIndex);
+    	trap = traps.get(currentMapIndex);
+    	playerX = 1;
+    }
+
+    public void keyPressed(KeyEvent e) {
+        int code = e.getKeyCode();
+
+        if (code == KeyEvent.VK_LEFT) velX = -5; // Đi trái
+        if (code == KeyEvent.VK_RIGHT) velX = 5; // Đi phải
+        if (code == KeyEvent.VK_UP && onGround) {
+            velY = -20; // Nhảy
+        }
+        if (code == KeyEvent.VK_SPACE) {
+        	if (gameState == GameState.PLAYING) {
+        		gameState = GameState.PAUSE;
+        	} else if (gameState == GameState.PAUSE) {
+        		gameState = GameState.PLAYING;
+        	}
+        }
+    }
+
+    public void keyReleased(KeyEvent e) {
+        int code = e.getKeyCode();
+        if (code == KeyEvent.VK_LEFT || code == KeyEvent.VK_RIGHT) velX = 0;
+    }
+
+    public void keyTyped(KeyEvent e) {}
+
+	@Override
+	public void mouseClicked(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void mousePressed(MouseEvent e) {
+		if (gameState == GameState.MENU) {
+			if (btnStart.contains(e.getPoint())) {
+				gameState = GameState.PLAYING;
+				playerX = 1;
+				playerY = FLOOR_Y;
+				health = 3;
+				currentMapIndex = 0;
+			}
+			if (btnSettings.contains(e.getPoint())) {
+				gameState = GameState.SETTINGs;
+			}
+		} else if (gameState == GameState.SETTINGs) {
+			gameState = GameState.MENU;
+		} else if (gameState == GameState.PAUSE) {
+			if (btnContinue.contains(e.getPoint())) {
+				gameState = GameState.PLAYING;
+			}
+			if (btnHome.contains(e.getPoint())) {
+				gameState = GameState.MENU;
+			}
+		}
+		
+	}
+
+	@Override
+	public void mouseReleased(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void mouseEntered(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void mouseExited(MouseEvent e) {
+		// TODO Auto-generated method stub
+		
+	}
+	
+	public static void main(String[] args) {
+        JFrame frame = new JFrame("Simple Platformer");
+        SimplePlatformer game = new SimplePlatformer();
+        frame.add(game);
+        frame.pack();
+        frame.setSize(900,600);
+        //frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setVisible(true);
+    }
+	
+	
+}

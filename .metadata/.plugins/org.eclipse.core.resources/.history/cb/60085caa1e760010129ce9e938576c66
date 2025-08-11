@@ -1,0 +1,10 @@
+package minigame_mario;
+
+import javax.swing.JPanel;
+
+public class SettingPanel extends JPanel{
+	
+	public SettingPanel() {
+		
+	}
+}
